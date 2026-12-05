@@ -61,7 +61,7 @@ app_test() { # name file platform [VAR=value ...]
 for group in $GROUPS_TO_RUN; do
   case $group in
     unit)
-      for t in when-test doubletap-test win-source-test appnap-test eventtap-test secrets-test; do node_test "$t"; done
+      for t in when-test doubletap-test win-source-test appnap-test eventtap-test secrets-test links-test; do node_test "$t"; done
       # the desktop (Spaces) handling against a stand-in Objective-C runtime (needs cc and app/node_modules)
       if cc -shared -fPIC -o "$TMP/libfakeobjc.so" tests/stubs/fakeobjc.c 2>"$LOG/fakeobjc-build.log"; then
         TP_FAKEOBJC="$TMP/libfakeobjc.so" node_test spaces-test

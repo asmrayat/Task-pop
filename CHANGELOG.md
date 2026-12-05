@@ -8,9 +8,10 @@ Installers for every version are on the [releases page](https://github.com/asmra
 
 ### Added
 
-- **Descriptions for tasks.** Type a title, then press Tab (or click the line that appears under it) to add a description: notes, an address, a reference number. Return (Enter on Windows) adds the task; Shift+Return starts a new line. It's optional: Return straight from the title adds the task as before.
-- The description shows under the task's title in grey: two lines, and all of it when you select the task.
-- To add or change one later, double-click it, press **D** with the task selected, or choose **Add description…** / **Edit description…** from **⋯** or a right-click. Return saves, Esc cancels, and emptying it removes it.
+- **Descriptions for tasks.** Type a title and a small **Add a description** button appears under it: press Tab or click it, and write notes, an address or a link. Return (Enter on Windows) adds the task, and Shift+Return starts a new line. It's optional: Return straight after the title adds the task as before.
+- **A small arrow after the title** shows that a task has a description. Click it (or press **D**) to open the description in a card under the task, and again to close it. On a task without one, the arrow shows when you point at the task, and opens a box to add one.
+- **Links in a description can be clicked** and open in your browser: full addresses (`https://…`), `www.…` and bare ones like `github.com/…`. Email addresses and file names stay plain text, and only web pages are ever opened. The rest of the text can be selected and copied.
+- To change a description, click the pencil on the card, double-click the text, or choose **Edit description…** from **⋯**. Return starts a new line in it; **Save** (or ⌘Return, Ctrl+Enter on Windows) saves it, and **Cancel** (or Esc) doesn't. Emptying it removes it.
 - Reminders and **Time's up** notifications show the description under the title, **Add to Google Calendar** puts it in the event's notes, and **Copy text** copies it with the title.
 - The welcome tour, the empty list and the tips in Settings say how.
 

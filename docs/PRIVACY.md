@@ -24,6 +24,8 @@ The copy from the Microsoft Store doesn't check GitHub at all: the Store keeps i
 
 The update check is a plain request for public information about the latest release. It sends what any web request sends (your IP address and a `User-Agent` of `TaskPop/<version>`), and nothing about you or your tasks. GitHub's handling of that request is covered by the [GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
+A link in a task's description opens in your browser only when you click it; TaskPop never visits it by itself, and it only ever opens web pages (`http` and `https`).
+
 When you send a task to Google Calendar, TaskPop builds a link with the event's title, time, length, location, notes (your task's description, unless you change it) and repeat and opens it in your browser; nothing is saved until you click **Save** in Google Calendar. If you picked a Google account in TaskPop's Settings, its address is added to the link so the right account opens. From then on, the event is handled by Google under [Google's privacy policy](https://policies.google.com/privacy).
 
 ## What it stores, and where

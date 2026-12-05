@@ -17,6 +17,7 @@ const { DoubleTapWatcher, createKeySource, acceleratorMask, KEY_MASKS } = requir
 const { createWinFocus } = require('./winfocus');
 const { createUpdater, Updater, compareVersions } = require('./updater');
 const calendar = require('./calendar');
+const { isWebLink } = require('./links');
 const { createSpaces } = require('./spaces');
 const { Secrets, config: secretConfig } = require('./secrets');
 const { createVerifier, HELLO_SETTINGS } = require('./verify');
@@ -2046,6 +2047,18 @@ ipcMain.on('category:context-menu', (event, id) => {
 
 ipcMain.on('panel:open-settings', (event) => {
   if (fromPanel(event)) openSettings();
+});
+
+// v1.11: a link in a task's description opens in the browser. Only web pages: nothing else is opened.
+ipcMain.handle('link:open', async (event, url) => {
+  if (!fromPanel(event) || !isWebLink(url)) return false;
+  try {
+    await shell.openExternal(new URL(url).href);
+    return true;
+  } catch (err) {
+    console.error('TaskPop: could not open the link', err);
+    return false;
+  }
 });
 
 // Google Calendar: open the filled-in event page in the browser, and note it on the task.

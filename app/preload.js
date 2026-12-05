@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('taskpop', {
   onToggleTask: on('task:toggle'),
   onEditTask: on('task:edit'),
   onDescribeTask: on('task:describe'),
+  openLink: (url) => ipcRenderer.invoke('link:open', url),
   onDeleteTask: on('task:delete'),
   onPickReminder: on('task:pick-reminder'),
   onPickTimer: on('task:pick-timer'),

@@ -4,6 +4,8 @@ const progressEl = document.getElementById('progress');
 const barEl = document.getElementById('bar');
 const inputEl = document.getElementById('newTask');
 const descEl = document.getElementById('newDesc');
+const descBoxEl = document.getElementById('newDescBox');
+const descAddBtn = document.getElementById('descAddBtn');
 const descHintEl = document.getElementById('descHint');
 const pinBtn = document.getElementById('pinBtn');
 const closeBtn = document.getElementById('closeBtn');
@@ -46,6 +48,8 @@ const ICONS = {
   updated: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4"/><path d="M5.3 8.2 7.2 10l3.5-3.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   warn: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4"/><path d="M8 4.8v3.8M8 11.1v.1" stroke-linecap="round"/></svg>',
   more: '<svg viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></svg>',
+  chevron: '<svg viewBox="0 0 12 12"><path d="M3 4.6l3 3 3-3"/></svg>',
+  pencil: '<svg viewBox="0 0 16 16"><path d="M10.6 2.9l2.5 2.5M3 13l.6-3.1 7.6-7.6a1.2 1.2 0 011.7 0l.8.8a1.2 1.2 0 010 1.7l-7.6 7.6z"/></svg>',
   calendar: '<svg viewBox="0 0 12 12"><rect x="1.5" y="2.2" width="9" height="8.3" rx="1.6"/><path d="M1.5 4.8h9M4 1.2v2M8 1.2v2"/></svg>',
   timer: '<svg viewBox="0 0 12 12"><circle cx="6" cy="6.8" r="4.3"/><path d="M6 4.4v2.5l1.6 1M4.7 1.2h2.6M9.6 3.1l.8-.8"/></svg>',
   plus: '<svg viewBox="0 0 12 12"><path d="M6 2.2v7.6M2.2 6h7.6"/></svg>',
@@ -72,6 +76,7 @@ let tasks = [];
 let keepOpen = false;
 let soundOn = true;
 let editingId = null;
+const openDescs = new Set(); // v1.11: tasks whose description is showing
 let pickerId = null;
 let pickerKind = 'reminder'; // which picker is open under the task: 'reminder' or 'timer'
 let selectedId = null;
@@ -834,53 +839,130 @@ function fitHeight(field) {
   field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`; // with its border
 }
 
-/** v1.11: add or change a task's description, in place under its title. */
+/** v1.11: the description card under a task: its text, with web links you can click. */
+function descCard(task) {
+  const card = document.createElement('div');
+  card.className = 'desc-card';
+  const text = document.createElement('div');
+  text.className = 'desc-text';
+  text.title = 'Double-click to edit';
+  let at = 0;
+  for (const link of TaskPopLinks.findLinks(task.description)) {
+    text.append(document.createTextNode(task.description.slice(at, link.start)));
+    const a = document.createElement('a');
+    a.className = 'desc-link';
+    a.href = link.href;
+    a.textContent = link.text;
+    a.title = `Open in your browser: ${link.href}`;
+    a.draggable = false;
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      window.taskpop.openLink(link.href);
+    });
+    a.addEventListener('auxclick', (e) => e.preventDefault());
+    a.addEventListener('dblclick', (e) => e.stopPropagation());
+    text.append(a);
+    at = link.end;
+  }
+  text.append(document.createTextNode(task.description.slice(at)));
+  text.addEventListener('dblclick', (e) => {
+    e.stopPropagation();
+    startDescEditing(task);
+  });
+  const edit = document.createElement('button');
+  edit.className = 'desc-edit-btn';
+  edit.title = 'Edit the description';
+  edit.innerHTML = ICONS.pencil;
+  edit.addEventListener('click', (e) => {
+    e.stopPropagation();
+    startDescEditing(task);
+  });
+  card.append(edit, text); // the pencil floats at the top right; the text flows round it
+  return card;
+}
+
+/** Show or hide a task's description; with none yet, open the box to add one. */
+function toggleDesc(id) {
+  const task = findTask(id);
+  if (!task || editingId) return;
+  selectRow(id);
+  if (!task.description) {
+    startDescEditing(task);
+    return;
+  }
+  if (openDescs.has(id)) openDescs.delete(id);
+  else openDescs.add(id);
+  render();
+}
+
+/** v1.11: add or change a task's description, in a card under the task, with Cancel and Save. */
 function startDescEditing(task) {
   const row = task && rowById(task.id);
   if (!row || editingId) return;
   editingId = task.id;
   selectRow(task.id);
-  const col = row.querySelector('.content-col');
+  const card = document.createElement('div');
+  card.className = 'desc-card editing';
   const field = document.createElement('textarea');
-  field.className = 'desc-edit';
-  field.rows = 1;
+  field.rows = 2;
   field.maxLength = DESC_MAX;
   field.spellcheck = false;
-  field.placeholder = 'Add a description';
+  field.placeholder = 'Notes, a link, anything useful…';
   field.value = task.description || '';
-  const hint = document.createElement('div');
-  hint.className = 'desc-edit-hint';
-  hint.textContent = `${returnKey()} to save · Shift+${returnKey()} for a new line · Esc to cancel`;
+  const foot = document.createElement('div');
+  foot.className = 'desc-foot';
+  const cancel = document.createElement('button');
+  cancel.className = 'desc-btn';
+  cancel.textContent = 'Cancel';
+  cancel.title = 'Esc';
+  const saveBtn = document.createElement('button');
+  saveBtn.className = 'desc-btn primary';
+  saveBtn.textContent = 'Save';
+  saveBtn.title = platform === 'darwin' ? '⌘Return' : 'Ctrl+Enter';
+  foot.append(cancel, saveBtn);
+  card.append(field, foot);
 
   let finished = false;
   const finish = (commit) => {
     if (finished) return;
     finished = true;
-    if (commit) setDescription(task.id, field.value);
-    else {
+    if (commit) {
+      if (cleanDesc(field.value)) openDescs.add(task.id);
+      else openDescs.delete(task.id);
+      setDescription(task.id, field.value);
+    } else {
       editingId = null;
       render();
     }
   };
   field.addEventListener('keydown', (e) => {
     e.stopPropagation();
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    // Return is a new line, as in any notes box; ⌘Return (Ctrl+Enter) or Save saves it
+    if (e.key === 'Enter' && primaryKey(e) && !e.isComposing) {
       e.preventDefault();
       finish(true);
     }
     if (e.key === 'Escape') finish(false);
   });
   field.addEventListener('input', () => fitHeight(field));
-  field.addEventListener('blur', () => finish(true));
-  for (const type of ['click', 'dblclick']) field.addEventListener(type, (e) => e.stopPropagation());
+  field.addEventListener('blur', () => finish(true)); // clicking away saves, like a title
+  for (const [btn, commit] of [[cancel, false], [saveBtn, true]]) {
+    btn.addEventListener('mousedown', (e) => e.preventDefault()); // keep the box focused, so the click decides
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      finish(commit);
+    });
+  }
+  for (const type of ['click', 'dblclick']) card.addEventListener(type, (e) => e.stopPropagation());
 
-  const shown = col.querySelector('.desc');
-  if (shown) shown.replaceWith(field);
-  else col.querySelector('.title').after(field);
-  field.after(hint);
+  const shown = row.querySelector('.desc-card');
+  if (shown) shown.replaceWith(card);
+  else row.append(card);
   fitHeight(field);
   field.focus();
   field.setSelectionRange(field.value.length, field.value.length);
+  card.scrollIntoView({ block: 'nearest' });
 }
 
 function buildPicker(task) {
@@ -1086,24 +1168,23 @@ function rowElement(task) {
     label.addEventListener('dblclick', (e) => e.stopPropagation());
     title.append(label);
   }
+  // v1.11: a small arrow after the title shows the description (or, with none yet, adds one)
+  const open = !!task.description && openDescs.has(task.id);
+  const toggle = document.createElement('button');
+  toggle.className = 'desc-toggle' + (task.description ? ' has-desc' : '') + (open ? ' open' : '');
+  toggle.title = !task.description ? 'Add a description' : open ? 'Hide the description' : 'Show the description';
+  toggle.innerHTML = ICONS.chevron;
+  toggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleDesc(task.id);
+  });
+  toggle.addEventListener('dblclick', (e) => e.stopPropagation());
+  title.append(toggle);
   title.addEventListener('dblclick', (e) => {
     e.stopPropagation();
     startEditing(task, title);
   });
   col.append(title);
-
-  if (task.description) {
-    // v1.11: the description, under the title: two lines, all of it when the task is selected
-    const desc = document.createElement('div');
-    desc.className = 'desc';
-    desc.textContent = task.description;
-    desc.title = 'Double-click to edit the description';
-    desc.addEventListener('dblclick', (e) => {
-      e.stopPropagation();
-      startDescEditing(task);
-    });
-    col.append(desc);
-  }
 
   if (timed) {
     // Under the title: the countdown, and a line that shrinks as the time runs out
@@ -1207,6 +1288,7 @@ function rowElement(task) {
   });
 
   row.append(check, col, star, more, del);
+  if (open) row.append(descCard(task)); // under the whole task, as wide as it is
   if (timed) paintTimer(row, task, Date.now());
 
   row.addEventListener('click', () => selectRow(task.id));
@@ -1706,7 +1788,7 @@ listEl.addEventListener('pointerdown', (e) => {
   if (reorder) endReorder(false);
   if (editingId || pickerId || calendarId !== null) return;
   const row = e.target.closest('.row');
-  if (!row || !listEl.contains(row) || e.target.closest('input, textarea, select')) return;
+  if (!row || !listEl.contains(row) || e.target.closest('input, textarea, select, .desc-text')) return; // a description's text can be selected
   reorder = {
     id: row.dataset.id, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, active: false, target: null, dropCat: null,
   };
@@ -1837,12 +1919,21 @@ function moveSelection(step) {
   render();
 }
 
-// v1.11: the description box appears under the title once you type one (Tab or click to fill it in)
+// v1.11: once you type a title, "Add a description" shows under it; Tab or a click opens the box
+let descBoxWanted = false;
 function syncDescBox() {
-  const show = !!inputEl.value.trim() || !!descEl.value || document.activeElement === descEl;
-  if (descEl.hidden === show) descEl.hidden = !show;
-  if (show) fitHeight(descEl);
-  descHintEl.hidden = !show || document.activeElement !== descEl;
+  const focused = document.activeElement === descEl;
+  const open = !!descEl.value || focused || descBoxWanted;
+  descBoxEl.hidden = !open;
+  descAddBtn.hidden = open || !inputEl.value.trim();
+  if (open) fitHeight(descEl);
+  descHintEl.hidden = !focused;
+}
+
+function openNewDesc() {
+  descBoxWanted = true;
+  syncDescBox();
+  descEl.focus();
 }
 
 function submitNewTask() {
@@ -1852,9 +1943,13 @@ function submitNewTask() {
   }
   inputEl.value = '';
   descEl.value = '';
+  descBoxWanted = false;
   if (document.activeElement === descEl) inputEl.focus();
   syncDescBox();
 }
+
+descAddBtn.addEventListener('mousedown', (e) => e.preventDefault());
+descAddBtn.addEventListener('click', openNewDesc);
 
 inputEl.addEventListener('input', syncDescBox);
 descEl.addEventListener('input', syncDescBox);
@@ -1862,7 +1957,10 @@ descEl.addEventListener('focus', () => {
   descHintEl.textContent = `${returnKey()} to add · Shift+${returnKey()} for a new line`;
   syncDescBox();
 });
-descEl.addEventListener('blur', syncDescBox);
+descEl.addEventListener('blur', () => {
+  descBoxWanted = false;
+  syncDescBox();
+});
 descEl.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
@@ -1873,6 +1971,9 @@ descEl.addEventListener('keydown', (e) => {
 inputEl.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing) {
     submitNewTask();
+  } else if (e.key === 'Tab' && !e.shiftKey && inputEl.value.trim()) {
+    e.preventDefault();
+    openNewDesc();
   } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !inputEl.value) {
     e.preventDefault();
     inputEl.blur();
@@ -1986,7 +2087,7 @@ document.addEventListener('keydown', (e) => {
     case 'd':
       if (selectedId) {
         e.preventDefault();
-        startDescEditing(findTask(selectedId));
+        toggleDesc(selectedId);
       }
       break;
     case 'n':

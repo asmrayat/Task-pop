@@ -79,8 +79,13 @@
       </span>
       <div class="input-fields">
         <input id="newTask" type="text" placeholder="Add a task…" autocomplete="off" spellcheck="false" maxlength="500">
-        <!-- v1.11: an optional description, under the title once you start typing -->
-        <textarea id="newDesc" rows="1" maxlength="2000" placeholder="Add a description (optional)" spellcheck="false" autocomplete="off" hidden></textarea>
+        <!-- v1.11: an optional description: a small button under the title once you type one (or Tab) -->
+        <button class="desc-add" id="descAddBtn" type="button" tabindex="-1" hidden>
+          <svg viewBox="0 0 16 16"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg>Add a description<kbd>Tab</kbd>
+        </button>
+        <div class="desc-card adding" id="newDescBox" hidden>
+          <textarea id="newDesc" rows="1" maxlength="2000" placeholder="Notes, a link, anything useful…" spellcheck="false" autocomplete="off"></textarea>
+        </div>
         <p class="desc-hint" id="descHint" hidden></p>
       </div>
       <button class="note-btn" id="noteBtn" title="Secrets" aria-expanded="false" aria-controls="noteDrawer">
@@ -145,6 +150,7 @@
   </div>
 
   <script src="when.js"></script>
+  <script src="links.js"></script>
   <script src="renderer.js"></script>
   <script src="secrets-panel.js"></script>
 </body>
