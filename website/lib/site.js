@@ -899,21 +899,37 @@ export function startSite() {
     // Reminder chip
     if (!(await moveAndPause('.tp-chip.soon', id, 1000))) return;
 
-    // Star a task, then tick one off
+    // Star a task
     if (!(await moveAndClick('.tp-row[data-id="4"] .tp-star', id, 800))) return;
-    if (!(await moveAndClick('.tp-row[data-id="1"] .tp-check', id, 1000))) return;
 
-    // Completed / daily routine
+    // Complete a timed task → finished chip → Completed section
+    if (!(await moveAndClick('.tp-row[data-id="1"] .tp-check', id, 1000))) return;
+    if (!(await moveAndPause('.tp-row[data-id="1"] .tp-chip.ontime', id, 1100))) return;
+    if (!(await moveAndPause('.tp-section', id, 900))) return;
+
+    // Complete the task we just added, then glance at progress
+    if (!(await moveAndClick(`.tp-row[data-id="${addedId}"] .tp-check`, id, 900))) return;
+    if (!(await moveAndPause('.tp-section', id, 900))) return;
+    if (!(await moveAndPause('.tp-progress', id, 800))) return;
+
+    // Daily routine already in Completed
     if (!(await moveAndPause('.tp-row[data-id="5"] .tp-chip', id, 1100))) return;
 
-    // Secrets: Show → Touch ID → Copy → Hide → close
-    if (!(await moveAndClick('.tp-note-btn', id, 900))) return;
+    // Lock / Secrets: open drawer → Show → Touch ID → Copy → Hide → second secret → close
+    if (!(await moveAndPause('.tp-note-btn', id, 700))) return;
+    if (!(await moveAndClick('.tp-note-btn', id, 1000))) return;
+    if (!(await moveAndPause('.tp-note-title', id, 800))) return;
+    if (!(await moveAndPause('.tp-secrets-new', id, 700))) return;
     if (!(await moveAndClick('.tp-secret-item[data-id="s1"] .tp-secret-toggle', id, 700))) return;
     if (!(await moveAndClick('.tp-finger', id, 1100))) return;
     const copies = devicePanel.querySelectorAll('.tp-secret-copy');
     if (copies[0] && !(await moveAndClick(copies[0], id, 700))) return;
     if (copies[1] && !(await moveAndClick(copies[1], id, 800))) return;
     if (!(await moveAndClick('.tp-secret-item[data-id="s1"] .tp-secret-toggle', id, 800))) return;
+    // Quick look at a second secret
+    if (!(await moveAndClick('.tp-secret-item[data-id="s2"] .tp-secret-toggle', id, 700))) return;
+    if (!(await moveAndClick('.tp-finger', id, 900))) return;
+    if (!(await moveAndClick('.tp-secret-item[data-id="s2"] .tp-secret-toggle', id, 700))) return;
     if (!(await moveAndClick('.tp-note-btn', id, 1200))) return;
 
     if (!tourAlive(id)) return;
