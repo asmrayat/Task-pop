@@ -333,6 +333,51 @@ html[data-os="windows"] .hero-actions .win-download:hover { background: var(--bl
 .tap-key { transition: transform 0.1s, background-color 0.15s, color 0.15s; }
 .tap-key.pressed { background: var(--blue); border-color: var(--blue); color: #fff; transform: translateY(1px); }
 
+/* Guided mouse in the laptop demo */
+.demo-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-8px, -2px);
+  transition: opacity 0.28s ease;
+  filter: drop-shadow(0 1px 2px rgba(19, 32, 46, 0.35));
+}
+.demo-cursor.visible { opacity: 1; }
+.demo-cursor svg {
+  display: block;
+  transform-origin: 4px 2px;
+  transition: transform 0.12s ease;
+}
+.demo-cursor.clicking svg { transform: scale(0.86); }
+.demo-cursor-ring {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(36, 89, 224, 0.55);
+  background: rgba(36, 89, 224, 0.12);
+  opacity: 0;
+  transform: scale(0.4);
+  pointer-events: none;
+}
+.demo-cursor.clicking .demo-cursor-ring {
+  animation: demo-click-ring 0.45s ease-out;
+}
+@keyframes demo-click-ring {
+  0% { opacity: 0.9; transform: scale(0.35); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-cursor { display: none; }
+}
+
 /* Lid + panel choreography (driven by classes set in script.js) */
 .device.closed .lid { transform: rotateX(-86deg); }
 .device.closed .screen-off { opacity: 1; }

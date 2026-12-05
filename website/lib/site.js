@@ -636,16 +636,176 @@ export function startSite() {
     });
   }
 
+  /* ---------- Guided mouse tour inside the laptop ---------- */
+  const cursor = document.getElementById('demoCursor');
+  let tourId = 0;
+  let tourPausedUntil = 0;
+  let cursorX = 420;
+  let cursorY = 260;
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const tourAlive = (id) => id === tourId && !busy && Date.now() >= tourPausedUntil;
+
+  function placeCursor(x, y, ms = 0) {
+    if (!cursor) return;
+    cursorX = x;
+    cursorY = y;
+    cursor.style.transition = ms
+      ? `transform ${ms}ms cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.25s`
+      : 'opacity 0.25s';
+    cursor.style.transform = `translate(${x - 8}px, ${y - 2}px)`;
+  }
+
+  function showCursor() {
+    if (!cursor) return;
+    cursor.classList.add('visible');
+  }
+
+  function hideCursor() {
+    if (!cursor) return;
+    cursor.classList.remove('visible', 'clicking');
+  }
+
+  function pointOnStage(el) {
+    if (!el) return null;
+    const stageBox = stage.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    if (box.width < 2 || box.height < 2) return null;
+    return {
+      x: box.left + box.width / 2 - stageBox.left,
+      y: box.top + box.height / 2 - stageBox.top,
+    };
+  }
+
+  async function moveTo(el, id, ms = 720) {
+    const pt = pointOnStage(el);
+    if (!pt || !tourAlive(id)) return false;
+    showCursor();
+    placeCursor(pt.x, pt.y, ms);
+    await wait(ms + 40);
+    return tourAlive(id);
+  }
+
+  async function clickEl(el, id) {
+    if (!el || !tourAlive(id)) return false;
+    cursor.classList.add('clicking');
+    await wait(120);
+    if (!tourAlive(id)) {
+      cursor.classList.remove('clicking');
+      return false;
+    }
+    el.click();
+    await wait(180);
+    cursor.classList.remove('clicking');
+    return tourAlive(id);
+  }
+
+  async function moveAndClick(sel, id, pauseAfter = 700) {
+    const el = typeof sel === 'string' ? devicePanel.querySelector(sel) : sel;
+    if (!(await moveTo(el, id))) return false;
+    await wait(180);
+    if (!(await clickEl(el, id))) return false;
+    await wait(pauseAfter);
+    return tourAlive(id);
+  }
+
+  function stopTour() {
+    tourId += 1;
+    hideCursor();
+  }
+
+  function pauseTourForUser() {
+    stopTour();
+    tourPausedUntil = Date.now() + 10000;
+    setTimeout(() => {
+      if (Date.now() >= tourPausedUntil && !busy) startTour(900);
+    }, 10100);
+  }
+
+  async function runTour(id) {
+    if (reduceMotion || !cursor) return;
+    if (stage.offsetParent === null) return; // phone layout: no laptop
+    if (!devicePanel.classList.contains('shown')) return;
+
+    // Fresh each loop so the clicks stay the same
+    view = 'all';
+    setNoteOpen(false);
+    shownUntil.clear();
+    secretFormOpen = false;
+    tasks.forEach((t) => {
+      if (t.id === 5) return; // Morning workout stays completed
+      t.done = false;
+      t.doneAt = null;
+    });
+    renderAll();
+    renderSecrets();
+
+    placeCursor(cursorX, cursorY);
+    showCursor();
+    await wait(500);
+    if (!tourAlive(id)) return;
+
+    // 1. Tick an open task
+    const check = devicePanel.querySelector('.tp-row:not(.done) .tp-check');
+    if (!(await moveAndClick(check, id, 900))) return;
+
+    // 2. Switch to Personal
+    if (!(await moveAndClick('.tp-tag[data-view="personal"]', id, 1100))) return;
+
+    // 3. Back to All
+    if (!(await moveAndClick('.tp-tag[data-view="all"]', id, 800))) return;
+
+    // 4. Open Secrets
+    if (!(await moveAndClick('.tp-note-btn', id, 900))) return;
+
+    // 5. Show a secret → confirm Touch ID → Copy
+    if (!(await moveAndClick('.tp-secret-toggle', id, 700))) return;
+    if (!(await moveAndClick('.tp-finger', id, 1100))) return;
+    const copy = devicePanel.querySelector('.tp-secret-copy');
+    if (copy) {
+      if (!(await moveAndClick(copy, id, 900))) return;
+    }
+
+    // 6. Close Secrets again
+    if (!(await moveAndClick('.tp-note-btn', id, 1200))) return;
+
+    if (!tourAlive(id)) return;
+    hideCursor();
+    await wait(2200);
+    if (tourAlive(id)) startTour(0);
+  }
+
+  function startTour(delay = 600) {
+    if (reduceMotion || !cursor) return;
+    if (stage.offsetParent === null) return;
+    const id = ++tourId;
+    setTimeout(() => {
+      if (tourAlive(id)) runTour(id);
+    }, delay);
+  }
+
+  // A real click or pointer on the demo takes over from the guided cursor
+  devicePanel.addEventListener('pointerdown', pauseTourForUser, true);
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#demoCursor')) return;
+    if (e.target.closest('#devicePanel') || e.target.closest('.screen')) pauseTourForUser();
+  }, true);
+
   // Page-load moment: the lid opens, the screen wakes, TaskPop slides in.
-  setTimeout(openLid, reduceMotion ? 0 : 500);
+  setTimeout(async () => {
+    await openLid();
+    startTour(700);
+  }, reduceMotion ? 0 : 500);
 
   document.getElementById('replayBtn').addEventListener('click', async () => {
     if (busy) return;
     busy = true;
+    stopTour();
     await closeLid();
     await new Promise((r) => setTimeout(r, 450));
     await openLid();
     busy = false;
+    startTour(500);
   });
 
   function togglePanel() {
