@@ -444,6 +444,7 @@ html[data-os="windows"] .hero-actions .win-download:hover { background: var(--bl
 
 .tp-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 9px;
   padding: 7px 8px;
@@ -500,7 +501,6 @@ html[data-os="windows"] .hero-actions .win-download:hover { background: var(--bl
 }
 .tp-desc-toggle.open { color: var(--p-accent); background: rgba(36, 89, 224, 0.14); }
 .tp-desc-toggle.open svg { transform: rotate(180deg); }
-.tp-row { flex-wrap: wrap; }
 .tp-row > .tp-desc-card {
   flex: 0 0 calc(100% - 28px);
   margin: 5px 0 1px 28px;
