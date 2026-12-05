@@ -112,7 +112,7 @@ export function startSite() {
   // Secrets in the demo. In TaskPop their usernames and passwords are encrypted when saved.
   let nextSecret = 3;
   const secrets = [
-    { id: 's1', name: 'Uni login', fields: [{ label: 'Username', value: 'saif@uni.ac.uk' }, { label: 'Password', value: 'm4ngo-Tree!' }] },
+    { id: 's1', name: 'Uni login', fields: [{ label: 'Username', value: 'john.smith@uni.ac.uk' }, { label: 'Password', value: 'm4ngo-Tree!' }] },
     { id: 's2', name: 'Home Wi-Fi', fields: [{ label: 'Password', value: 'sunflower-42' }] },
   ];
   const shownUntil = new Map();
@@ -466,9 +466,9 @@ export function startSite() {
         renderSecrets();
         setStatus(panel, 'Hidden again.');
       } else if (act === 'copy') {
+        // Demo only — show the “copied” status, never write to the real clipboard
         const f = item.fields[Number(btn.dataset.field)];
-        const done = () => setStatus(panel, `${f.label} copied. In TaskPop it comes off the clipboard after a minute.`);
-        if (navigator.clipboard) navigator.clipboard.writeText(f.value).then(done, () => setStatus(panel, 'Your browser didn’t allow copying here.'));
+        setStatus(panel, `${f.label} copied. In TaskPop it comes off the clipboard after a minute.`);
       }
     });
 
