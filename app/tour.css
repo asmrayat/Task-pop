@@ -204,6 +204,8 @@ kbd {
 }
 .mp-chip svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.2; }
 .mini-panel.large .mp-row span { display: flex; flex-direction: column; align-items: flex-start; }
+.mp-desc { color: var(--muted); font-size: 7px; }
+.mini-panel.large .mp-desc { font-size: 10.5px; margin-top: 1px; }
 .mini-panel.large .mp-add { margin-top: 8px; padding-top: 9px; color: var(--ink); }
 /* v1.8: the category tags */
 .mp-tags { display: flex; gap: 5px; margin: 0 0 8px; }

@@ -116,6 +116,8 @@ const state = (win = tourWin()) => win.webContents.executeJavaScript(`(() => {
     toggles: [...document.querySelectorAll('.toggle')].filter(vis).map((t) => ({ label: t.querySelector('b').textContent, on: t.querySelector('input').checked, ...box(t.querySelector('i')) })),
     storeNote: vis(document.getElementById('storeLogin')),
     howto: active ? [...active.querySelectorAll('.howto li')].map((li) => li.textContent.trim()) : [],
+    // room left between the step's text and the dots and buttons at the bottom (negative: they overlap)
+    room: active ? Math.round(Math.min(...['dots', 'backBtn', 'nextBtn'].map((id) => document.getElementById(id).getBoundingClientRect().top)) - Math.max(...[...active.querySelectorAll('.copy > *')].map((e) => e.getBoundingClientRect().bottom))) : null,
     focused: document.activeElement && document.activeElement.id,
   };
 })()`, true);
@@ -233,7 +235,8 @@ async function run() {
   // Step 4: using the list
   await clickButton('nextBtn');
   s = await state();
-  check('step 4: “Using your list”, eight basics (categories and moving the panel too)', s.step === 'step-use' && s.howto.length === 8 && /^WorkClick a category at the top/.test(s.howto[4]) && /Drag the top of the panel/.test(s.howto[6]) && s.howto[0].endsWith(`Type a task and press ${mac ? 'Return' : 'Enter'} to add it`), s.howto[0]);
+  check('step 4: “Using your list”, nine basics (descriptions, categories and moving the panel too)', s.step === 'step-use' && s.howto.length === 9 && /^TabPress Tab after it to add a description/.test(s.howto[1]) && /^WorkClick a category to see just its tasks/.test(s.howto[5]) && /Drag the top of the panel/.test(s.howto[7]) && s.howto[0].endsWith(`Type a task and press ${mac ? 'Return' : 'Enter'} to add it`), s.howto[0]);
+  check('…and they all fit above the buttons', s.room >= 4, `${s.room}px to spare`);
   await shot(tourWin(), `${tag}-4-use.png`);
 
   // Step 5 (v1.10): Secrets

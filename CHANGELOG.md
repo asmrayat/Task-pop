@@ -4,6 +4,16 @@ All notable changes to TaskPop are listed here. The format follows [Keep a Chang
 
 Installers for every version are on the [releases page](https://github.com/asmrayat/Task-pop/releases).
 
+## [1.11.0] - 2026-12-05
+
+### Added
+
+- **Descriptions for tasks.** Type a title, then press Tab (or click the line that appears under it) to add a description: notes, an address, a reference number. Return (Enter on Windows) adds the task; Shift+Return starts a new line. It's optional: Return straight from the title adds the task as before.
+- The description shows under the task's title in grey: two lines, and all of it when you select the task.
+- To add or change one later, double-click it, press **D** with the task selected, or choose **Add description…** / **Edit description…** from **⋯** or a right-click. Return saves, Esc cancels, and emptying it removes it.
+- Reminders and **Time's up** notifications show the description under the title, **Add to Google Calendar** puts it in the event's notes, and **Copy text** copies it with the title.
+- The welcome tour, the empty list and the tips in Settings say how.
+
 ## [1.10.1] - 2026-10-20
 
 ### Fixed

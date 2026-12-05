@@ -24,6 +24,8 @@ PKG_ID = "com.pixmint.taskpop.setup"
 LOCATION = "/Library/Application Support/TaskPop Installer"
 
 def run(cmd, shell=False, cwd=None):
+    if shell:  # a pipeline fails if any command in it fails (a missing cpio once made an empty package)
+        cmd, shell = ["bash", "-o", "pipefail", "-c", cmd], False
     r = subprocess.run(cmd, shell=shell, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode != 0: print(r.stdout[-3000:]); sys.exit(f"FAILED: {cmd}")
     return r.stdout
@@ -32,6 +34,9 @@ def run(cmd, shell=False, cwd=None):
 for tool in (HFS, DMG, MKBOM):
     if not os.access(tool, os.X_OK):
         sys.exit(f"missing {tool}: run tools/fetch-build-deps.sh first")
+for tool in ("cpio", "gzip", "mkfs.hfsplus"):
+    if not shutil.which(tool):
+        sys.exit(f"missing {tool} (Ubuntu: sudo apt install cpio hfsprogs)")
 run([sys.executable, f"{N}/lint_bash32.py", f"{N}/scripts/preinstall", f"{N}/scripts/postinstall"])
 # Installer pages: macOS Installer shows HTML without a charset as Western (Latin-1), so any
 # UTF-8 character (curly quotes, emoji, the "..." menu sign) came out as junk like "ðŸŽ‰".
@@ -75,6 +80,8 @@ n_files = int(run("find . | wc -l", shell=True, cwd=root).strip())
 install_kb = 330000  # what ends up on disk after the download (runtime + app)
 run(f"find . | sort | cpio -o --quiet --format odc --owner 0:80 | gzip -9 -c > '{comp}/Payload'", shell=True, cwd=root)
 run(f"find . | cpio -o --quiet --format odc --owner 0:80 | gzip -9 -c > '{comp}/Scripts'", shell=True, cwd=scripts)
+if os.path.getsize(f"{comp}/Payload") < 200_000:
+    sys.exit(f"the package payload is too small ({os.path.getsize(f'{comp}/Payload')} bytes): TaskPop's files are missing")
 run([MKBOM, "-u", "0", "-g", "80", root, f"{comp}/Bom"])
 open(f"{comp}/PackageInfo", "w").write(f"""<?xml version="1.0" encoding="utf-8"?>
 <pkg-info overwrite-permissions="true" relocatable="false" identifier="{PKG_ID}" postinstall-action="none" version="{VERSION}" format-version="2" generator-version="InstallCmds-502 (14B25)" install-location="{LOCATION}" auth="root">

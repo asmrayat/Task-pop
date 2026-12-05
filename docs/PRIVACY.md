@@ -24,7 +24,7 @@ The copy from the Microsoft Store doesn't check GitHub at all: the Store keeps i
 
 The update check is a plain request for public information about the latest release. It sends what any web request sends (your IP address and a `User-Agent` of `TaskPop/<version>`), and nothing about you or your tasks. GitHub's handling of that request is covered by the [GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
-When you send a task to Google Calendar, TaskPop builds a link with the event's title, time, length, location, notes and repeat and opens it in your browser; nothing is saved until you click **Save** in Google Calendar. If you picked a Google account in TaskPop's Settings, its address is added to the link so the right account opens. From then on, the event is handled by Google under [Google's privacy policy](https://policies.google.com/privacy).
+When you send a task to Google Calendar, TaskPop builds a link with the event's title, time, length, location, notes (your task's description, unless you change it) and repeat and opens it in your browser; nothing is saved until you click **Save** in Google Calendar. If you picked a Google account in TaskPop's Settings, its address is added to the link so the right account opens. From then on, the event is handled by Google under [Google's privacy policy](https://policies.google.com/privacy).
 
 ## What it stores, and where
 
@@ -38,7 +38,7 @@ Everything is saved in one folder on your computer:
 
 | File | What's in it |
 | --- | --- |
-| `tasks.json` | Your tasks and your categories: each task's title, category, star, done, reminder, timer, repeat and when you created and completed it |
+| `tasks.json` | Your tasks and your categories: each task's title, description, category, star, done, reminder, timer, repeat and when you created and completed it |
 | `secrets.json` | Your secrets. Their usernames and passwords are stored only encrypted, with a key kept by macOS in your keychain or by Windows for your account, so the file alone can't be read. Their names (like "Uni login") are plain text, like your tasks. (Until 1.10 this was `notes.json`, the quick note; 1.10 turns it into secrets and deletes it.) |
 | `settings.json` | Your choices in Settings |
 | `meta.json` | Small bits of bookkeeping: whether the tour has run, the last version you used, the last update check, whether to ask you to sort your tasks into categories |
@@ -54,7 +54,7 @@ To delete everything, quit TaskPop and delete the folder. On Windows the uninsta
 
 ## Notifications
 
-Reminders and the morning summary are shown by your operating system's notification system. Their text is your task titles, shown on your screen only.
+Reminders and the morning summary are shown by your operating system's notification system. Their text is your task titles (and, for a reminder or **Time's up**, the start of the task's description), shown on your screen only.
 
 ## Questions
 

@@ -854,6 +854,23 @@ html[data-os="windows"] .tp-finger { color: var(--p-accent); background: rgba(36
 }
 .cal-kicker { font-size: 0.75rem; color: var(--muted); }
 .cal-card span:last-child { color: var(--muted); font-size: 0.84rem; }
+/* v1.11: a task's description, and adding one */
+.frag-row.described { align-items: flex-start; }
+.frag-row.described .frag-check { margin-top: 2px; }
+.frag-desc { font-size: 0.8rem; line-height: 1.35; color: var(--muted); }
+.frag-adding {
+  width: 100%;
+  max-width: 290px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px dashed rgba(36, 89, 224, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.frag-add-title { font-size: 0.92rem; }
+.frag-add-desc { font-size: 0.82rem; color: var(--ink); }
+.frag-adding small { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
 .frag-typed {
   font-size: 0.9rem;
   color: var(--muted);

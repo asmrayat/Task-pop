@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('taskpop', {
   onSettingsChanged: on('settings:changed'),
   onToggleTask: on('task:toggle'),
   onEditTask: on('task:edit'),
+  onDescribeTask: on('task:describe'),
   onDeleteTask: on('task:delete'),
   onPickReminder: on('task:pick-reminder'),
   onPickTimer: on('task:pick-timer'),

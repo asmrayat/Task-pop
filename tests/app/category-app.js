@@ -279,7 +279,8 @@ async function updated() {
   const moveTo = menuItem(['Move to']);
   const items = moveTo ? moveTo.submenu.filter((i) => i.label).map((i) => `${i.label}${i.checked ? '*' : ''}`) : [];
   check('the task menu has Move to › your categories, Unsorted (ticked) and New category…', items.join() === 'Personal,Work,Study,Unsorted*,New category…', items.join());
-  check('…right after Edit', lastMenu.findIndex((i) => i.label === 'Move to') === lastMenu.findIndex((i) => i.label === 'Edit') + 1);
+  check('…right after Edit and Add description…', lastMenu.findIndex((i) => i.label === 'Move to') === lastMenu.findIndex((i) => i.label === 'Edit') + 2
+    && /description…$/.test(lastMenu[lastMenu.findIndex((i) => i.label === 'Edit') + 1].label));
   clickMenu('Move to', 'Personal');
   await wait(300);
   u = await ui();

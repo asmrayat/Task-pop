@@ -3,6 +3,8 @@ const subtitleEl = document.getElementById('subtitle');
 const progressEl = document.getElementById('progress');
 const barEl = document.getElementById('bar');
 const inputEl = document.getElementById('newTask');
+const descEl = document.getElementById('newDesc');
+const descHintEl = document.getElementById('descHint');
 const pinBtn = document.getElementById('pinBtn');
 const closeBtn = document.getElementById('closeBtn');
 const settingsBtn = document.getElementById('settingsBtn');
@@ -120,6 +122,10 @@ const catOf = (task) => (task && task.category && findCat(task.category)) || nul
 /** A task still to sort: in no category, and not finished (a daily one comes back, so it counts). */
 const needsSort = (t) => !catOf(t) && (!t.done || t.repeat === 'daily');
 const cleanName = (s) => String(s || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+// v1.11: a task's description: any text, line breaks kept, no blank lines at the ends
+const DESC_MAX = 2000;
+const cleanDesc = (s) => String(s || '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim().slice(0, DESC_MAX);
+const returnKey = () => (platform === 'darwin' ? 'Return' : 'Enter');
 const squash = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
 function inView(task, view = currentCat) {
@@ -659,8 +665,9 @@ function playDoneSound() {
 
 // ---------- Actions ----------
 
-function addTask(rawTitle) {
+function addTask(rawTitle, rawDescription = '') {
   let title = rawTitle.trim();
+  const description = cleanDesc(rawDescription);
   let important = false;
   if (title.startsWith('!')) {
     important = true;
@@ -673,16 +680,25 @@ function addTask(rawTitle) {
     category = tagged.cat.id;
     title = tagged.title;
   }
-  if (!title) return;
+  if (!title) return false;
   const task = {
     id: newId(), title, done: false, createdAt: Date.now(), completedAt: null,
     important, repeat: 'none', remindAt: null, reminded: false,
-    timerStart: null, timerEnd: null, timerNotified: false, timerStarred: false, category,
+    timerStart: null, timerEnd: null, timerNotified: false, timerStarred: false, category, description,
   };
   tasks.push(task);
   save();
   render();
   if (!inView(task)) showUndo(`Added to ${tagged.cat.name}`, false);
+  return true;
+}
+
+function setDescription(id, text) {
+  const task = findTask(id);
+  if (task) task.description = cleanDesc(text);
+  editingId = null;
+  save();
+  render();
 }
 
 function toggleTask(id) {
@@ -810,6 +826,61 @@ function startEditing(task, titleEl) {
   titleEl.replaceWith(field);
   field.focus();
   field.select();
+}
+
+/** A text box that grows with what's typed, up to its max-height (then it scrolls). */
+function fitHeight(field) {
+  field.style.height = 'auto';
+  field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`; // with its border
+}
+
+/** v1.11: add or change a task's description, in place under its title. */
+function startDescEditing(task) {
+  const row = task && rowById(task.id);
+  if (!row || editingId) return;
+  editingId = task.id;
+  selectRow(task.id);
+  const col = row.querySelector('.content-col');
+  const field = document.createElement('textarea');
+  field.className = 'desc-edit';
+  field.rows = 1;
+  field.maxLength = DESC_MAX;
+  field.spellcheck = false;
+  field.placeholder = 'Add a description';
+  field.value = task.description || '';
+  const hint = document.createElement('div');
+  hint.className = 'desc-edit-hint';
+  hint.textContent = `${returnKey()} to save · Shift+${returnKey()} for a new line · Esc to cancel`;
+
+  let finished = false;
+  const finish = (commit) => {
+    if (finished) return;
+    finished = true;
+    if (commit) setDescription(task.id, field.value);
+    else {
+      editingId = null;
+      render();
+    }
+  };
+  field.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      finish(true);
+    }
+    if (e.key === 'Escape') finish(false);
+  });
+  field.addEventListener('input', () => fitHeight(field));
+  field.addEventListener('blur', () => finish(true));
+  for (const type of ['click', 'dblclick']) field.addEventListener(type, (e) => e.stopPropagation());
+
+  const shown = col.querySelector('.desc');
+  if (shown) shown.replaceWith(field);
+  else col.querySelector('.title').after(field);
+  field.after(hint);
+  fitHeight(field);
+  field.focus();
+  field.setSelectionRange(field.value.length, field.value.length);
 }
 
 function buildPicker(task) {
@@ -1021,6 +1092,19 @@ function rowElement(task) {
   });
   col.append(title);
 
+  if (task.description) {
+    // v1.11: the description, under the title: two lines, all of it when the task is selected
+    const desc = document.createElement('div');
+    desc.className = 'desc';
+    desc.textContent = task.description;
+    desc.title = 'Double-click to edit the description';
+    desc.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      startDescEditing(task);
+    });
+    col.append(desc);
+  }
+
   if (timed) {
     // Under the title: the countdown, and a line that shrinks as the time runs out
     const line = document.createElement('div');
@@ -1177,7 +1261,7 @@ function render() {
     const empty = document.createElement('div');
     empty.className = 'empty';
     empty.innerHTML = `${ICONS.empty}<strong>No tasks yet</strong><span>Type below and press Return</span>
-      <p class="tips">Start a task with <b>!</b> to mark it important.<br>Click <b>⋯</b> on a task for a timer, reminders, Google Calendar and more.</p>`;
+      <p class="tips">Start a task with <b>!</b> to mark it important.<br>Press <b>Tab</b> after the title to add a description.<br>Click <b>⋯</b> on a task for a timer, reminders, Google Calendar and more.</p>`;
     listEl.append(empty);
     return;
   }
@@ -1351,7 +1435,7 @@ function openCalendar(id) {
   cal.length.value = String(s.durationMin);
   calendarLengthPicked = false;
   cal.location.value = '';
-  cal.notes.value = '';
+  cal.notes.value = task.description || '';
   cal.meet.checked = false;
   cal.repeat.checked = task.repeat === 'daily';
   cal.remind.checked = false;
@@ -1753,10 +1837,42 @@ function moveSelection(step) {
   render();
 }
 
+// v1.11: the description box appears under the title once you type one (Tab or click to fill it in)
+function syncDescBox() {
+  const show = !!inputEl.value.trim() || !!descEl.value || document.activeElement === descEl;
+  if (descEl.hidden === show) descEl.hidden = !show;
+  if (show) fitHeight(descEl);
+  descHintEl.hidden = !show || document.activeElement !== descEl;
+}
+
+function submitNewTask() {
+  if (!addTask(inputEl.value, descEl.value)) {
+    inputEl.focus();
+    return;
+  }
+  inputEl.value = '';
+  descEl.value = '';
+  if (document.activeElement === descEl) inputEl.focus();
+  syncDescBox();
+}
+
+inputEl.addEventListener('input', syncDescBox);
+descEl.addEventListener('input', syncDescBox);
+descEl.addEventListener('focus', () => {
+  descHintEl.textContent = `${returnKey()} to add · Shift+${returnKey()} for a new line`;
+  syncDescBox();
+});
+descEl.addEventListener('blur', syncDescBox);
+descEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    submitNewTask();
+  }
+});
+
 inputEl.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing) {
-    addTask(inputEl.value);
-    inputEl.value = '';
+    submitNewTask();
   } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !inputEl.value) {
     e.preventDefault();
     inputEl.blur();
@@ -1867,6 +1983,12 @@ document.addEventListener('keydown', (e) => {
         openPicker(selectedId, 'timer');
       }
       break;
+    case 'd':
+      if (selectedId) {
+        e.preventDefault();
+        startDescEditing(findTask(selectedId));
+      }
+      break;
     case 'n':
     case '/':
       e.preventDefault();
@@ -1964,6 +2086,7 @@ window.taskpop.onEditTask((id) => {
   const task = findTask(id);
   if (titleEl && task) startEditing(task, titleEl);
 });
+window.taskpop.onDescribeTask((id) => startDescEditing(findTask(id)));
 
 // Timers count down every second while the panel is open (just the numbers, not the whole list).
 setInterval(() => {

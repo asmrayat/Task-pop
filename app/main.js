@@ -221,6 +221,17 @@ function removeData(name) {
   }
 }
 
+/** v1.11: a task's description: plain text, line breaks kept, at most 2,000 characters. */
+const cleanDescription = (s) => (typeof s === 'string'
+  ? s.replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim().slice(0, 2000) : '');
+
+/** A notification's text for a task: its title, and the start of its description. */
+function taskBody(task) {
+  if (!task.description) return task.title;
+  const more = task.description.length > 160 ? `${task.description.slice(0, 159).trimEnd()}…` : task.description;
+  return `${task.title}\n${more}`;
+}
+
 function sanitizeTasks(list) {
   if (!Array.isArray(list)) return [];
   const seen = new Set();
@@ -240,6 +251,7 @@ function sanitizeTasks(list) {
       calendarAllDay: !!t.calendarAllDay,
       ...cleanTimer(t),
       category: typeof t.category === 'string' && t.category ? t.category.slice(0, 64) : null,
+      description: cleanDescription(t.description), // v1.11
     }))
     .filter((t) => (seen.has(t.id) ? false : seen.add(t.id)));
 }
@@ -472,7 +484,7 @@ function notify({ title, body, actions, onClick, onAction }) {
 function notifyTask(task) {
   notify({
     title: 'TaskPop reminder',
-    body: task.title,
+    body: taskBody(task),
     actions: [{ type: 'button', text: 'Mark as done' }, { type: 'button', text: 'Snooze 15 min' }],
     onClick: () => showPanel(true),
     onAction: (index) => {
@@ -551,7 +563,7 @@ function checkTimers() {
 function notifyTimeUp(task) {
   notify({
     title: 'Time’s up',
-    body: task.title,
+    body: taskBody(task),
     actions: [{ type: 'button', text: 'Mark as done' }, { type: 'button', text: 'Add 15 min' }],
     onClick: () => showPanel(true),
     onAction: (index) => {
@@ -1856,6 +1868,7 @@ ipcMain.on('task:context-menu', (event, id) => {
   Menu.buildFromTemplate([
     { label: task.done ? 'Mark as not done' : 'Mark as done', click: () => send(panel, 'task:toggle', id) },
     { label: 'Edit', click: () => send(panel, 'task:edit', id) },
+    { label: task.description ? 'Edit description…' : 'Add description…', click: () => send(panel, 'task:describe', id) },
     { label: 'Move to', submenu: moveItems },
     { type: 'separator' },
     {
@@ -1877,7 +1890,7 @@ ipcMain.on('task:context-menu', (event, id) => {
       click: update((t) => { t.repeat = t.repeat === 'daily' ? 'none' : 'daily'; }),
     },
     { type: 'separator' },
-    { label: 'Copy text', click: () => clipboard.writeText(task.title) },
+    { label: 'Copy text', click: () => clipboard.writeText(task.description ? `${task.title}\n\n${task.description}` : task.title) },
     { label: 'Delete', click: () => send(panel, 'task:delete', id) },
   ]).popup({ window: panel });
 });

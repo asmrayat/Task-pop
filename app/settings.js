@@ -186,6 +186,7 @@ function applyPlatform(p, keys) {
   kbd('tipMoveKeys', ['Alt', '↑', '↓']);
   kbd('tipNoteKeys', ['Ctrl', 'J']);
   text('tipHideText', 'Shows a secret after Windows Hello (a PIN, fingerprint or face). Copy puts it on the clipboard for a minute');
+  document.querySelectorAll('.ret-word').forEach((el) => { el.textContent = 'Enter'; });
 }
 
 function renderDoubleTap() {

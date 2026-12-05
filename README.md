@@ -59,11 +59,12 @@ TaskPop is the list you don't have to remember to open. It lives in the menu bar
 ### Your list
 
 - **Add in a second.** Type and press Return. Start a task with **!** to star it: starred tasks stay at the top.
+- **Descriptions, if you want them.** After the title, press Tab to add a description: notes, an address, a reference number. It shows in grey under the title, all of it when you select the task. Double-click it or press D to change it later.
 - **Reminders.** Right-click a task or click **⋯** to be reminded in an hour, this evening, tomorrow morning or at any time. Mark it done or snooze it straight from the notification.
 - **Daily routines.** Tasks set to repeat every day un-tick themselves each morning, reminder included.
 - **Morning summary.** One notification at the time you choose, listing what's left.
 - **Reorder** by dragging, or with ⌥↑ / ⌥↓ (Alt+↑ / Alt+↓). The blue line shows exactly where a task will land.
-- **Keyboard first.** Arrows to move, Space to tick, Return to edit, Delete to remove, ⌘Z / Ctrl+Z to undo, N to start a new task, T to set a timer, G to send the selected task to Google Calendar, ← / → to switch categories, ⌘J / Ctrl+J for Secrets.
+- **Keyboard first.** Arrows to move, Space to tick, Return to edit, D for the description, Delete to remove, ⌘Z / Ctrl+Z to undo, N to start a new task, T to set a timer, G to send the selected task to Google Calendar, ← / → to switch categories, ⌘J / Ctrl+J for Secrets.
 - **Tidy by itself.** Delete completed tasks automatically after a day or a week, or clear them with one click.
 
 ### Categories

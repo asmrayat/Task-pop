@@ -77,7 +77,12 @@
           <path d="M10 5.5v9M5.5 10h9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
         </svg>
       </span>
-      <input id="newTask" type="text" placeholder="Add a task…" autocomplete="off" spellcheck="false" maxlength="500">
+      <div class="input-fields">
+        <input id="newTask" type="text" placeholder="Add a task…" autocomplete="off" spellcheck="false" maxlength="500">
+        <!-- v1.11: an optional description, under the title once you start typing -->
+        <textarea id="newDesc" rows="1" maxlength="2000" placeholder="Add a description (optional)" spellcheck="false" autocomplete="off" hidden></textarea>
+        <p class="desc-hint" id="descHint" hidden></p>
+      </div>
       <button class="note-btn" id="noteBtn" title="Secrets" aria-expanded="false" aria-controls="noteDrawer">
         <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.2" y="7.2" width="9.6" height="6.6" rx="1.7"/><path d="M5.4 7.2V5.3a2.6 2.6 0 0 1 5.2 0v1.9" stroke-linecap="round"/></svg>
       </button>

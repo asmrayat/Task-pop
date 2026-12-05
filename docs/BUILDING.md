@@ -62,7 +62,7 @@ The installers are small: each carries TaskPop's own files (about 1 MB) and, whi
 All of them are built on Linux. On Ubuntu or Debian:
 
 ```sh
-sudo apt install build-essential cmake git curl zlib1g-dev libssl-dev libbz2-dev hfsprogs nsis python3
+sudo apt install build-essential cmake git curl zlib1g-dev libssl-dev libbz2-dev hfsprogs cpio nsis python3
 tools/fetch-build-deps.sh
 ```
 
@@ -149,6 +149,7 @@ The **app tests** start the real TaskPop on Linux under a virtual screen (`xvfb`
 | | `secrets-from-note-*` | a 1.9 quick note becoming secrets: names from the words before each hidden piece, the rest as **Notes**, the old file deleted, a two-line piece shown and copied line by line, editing it |
 | | `categories-*` | categories after updating from 1.7: **Sort your tasks** one by one, the tags and what each shows, adding into a category and with **#name**, **Move to**, dragging onto a tag, renaming, colours, order, deleting with Undo, the sideways scroll, export and import |
 | | `categories-new-*` | categories on a first install: Personal and Work, nothing to sort, **Unsorted** only when needed |
+| | `descriptions-*` | task descriptions with real typing: Tab to the description box under the title, Shift+Return for a new line, Return to add, nothing added without a title, **!** and **#name** read from the title only; two lines in the list and all of it when selected; editing by double-click, **D** and the menu, Esc, clicking away, removing it; saved tidy and cut at 2,000 characters; in reminders, **Time's up**, Google Calendar's notes and **Copy text** |
 | release | `updater` | the updater against a local stand-in for GitHub: version numbers, picking the right file, release notes, errors, downloading and checking installers |
 | | `update-popup*` | the **New update is here** pop-up end to end: **Update later**, asking again, then **Update now** through to the built installer starting |
 
