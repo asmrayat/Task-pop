@@ -785,6 +785,14 @@ export function startSite() {
     return tourAlive(id);
   }
 
+  // Point at something so you can see it, without clicking (timers, links, chips)
+  async function moveAndPause(sel, id, pauseMs = 1100) {
+    const el = typeof sel === 'string' ? devicePanel.querySelector(sel) : sel;
+    if (!(await moveTo(el, id, 650))) return false;
+    await wait(pauseMs);
+    return tourAlive(id);
+  }
+
   function stopTour() {
     tourId += 1;
     hideCursor();
@@ -798,63 +806,86 @@ export function startSite() {
     }, 10100);
   }
 
-  async function runTour(id) {
-    if (reduceMotion || !cursor) return;
-    if (stage.offsetParent === null) return; // phone layout: no laptop
-    if (!devicePanel.classList.contains('shown')) return;
-
-    // Fresh each loop so the clicks stay the same
+  function resetDemoState() {
     view = 'all';
     setNoteOpen(false);
     shownUntil.clear();
     secretFormOpen = false;
     openDescs.clear();
-    openDescs.add(3); // weekly report description starts open
     tasks.forEach((t) => {
-      if (t.id === 5) return; // Morning workout stays completed
+      if (t.id === 5) {
+        t.done = true;
+        return;
+      }
       t.done = false;
       t.doneAt = null;
     });
+    const byId = (id) => tasks.find((t) => t.id === id);
+    byId(1).important = true;
+    byId(2).important = true;
+    byId(3).important = false;
+    byId(4).important = false;
+    // Keep the timer counting from “now” each loop so it always looks live
+    const t1 = byId(1);
+    t1.timer = {
+      start: Date.now() - 7 * 60 * 1000,
+      end: Date.now() + 18 * 60 * 1000 + 20 * 1000,
+    };
     renderAll();
     renderSecrets();
+  }
 
+  async function runTour(id) {
+    if (reduceMotion || !cursor) return;
+    if (stage.offsetParent === null) return; // phone layout: no laptop
+    if (!devicePanel.classList.contains('shown')) return;
+
+    resetDemoState();
     placeCursor(cursorX, cursorY);
     showCursor();
-    await wait(500);
+    await wait(450);
     if (!tourAlive(id)) return;
 
-    // 1. Open / close a description
-    const descToggle = devicePanel.querySelector('.tp-row[data-id="3"] .tp-desc-toggle');
-    if (!(await moveAndClick(descToggle, id, 900))) return;
-    if (!(await moveAndClick(descToggle, id, 800))) return; // open it again
-
-    // 2. Tick an open task
-    const check = devicePanel.querySelector('.tp-row:not(.done) .tp-check');
-    if (!(await moveAndClick(check, id, 900))) return;
-
-    // 3. Switch to Personal
+    // Categories: Work → Personal → All
+    if (!(await moveAndClick('.tp-tag[data-view="work"]', id, 1100))) return;
     if (!(await moveAndClick('.tp-tag[data-view="personal"]', id, 1100))) return;
-
-    // 4. Back to All
     if (!(await moveAndClick('.tp-tag[data-view="all"]', id, 800))) return;
 
-    // 5. Open Secrets
+    // Timer on the expense report
+    if (!(await moveAndPause('.tp-row[data-id="1"] .tp-countdown', id, 1200))) return;
+
+    // Description with a clickable link
+    if (!(await moveAndClick('.tp-row[data-id="3"] .tp-desc-toggle', id, 900))) return;
+    if (!(await moveAndPause('.tp-desc-link', id, 1100))) return;
+    if (!(await moveAndClick('.tp-row[data-id="3"] .tp-desc-toggle', id, 700))) return;
+
+    // Another description (no link)
+    if (!(await moveAndClick('.tp-row[data-id="2"] .tp-desc-toggle', id, 1000))) return;
+    if (!(await moveAndClick('.tp-row[data-id="2"] .tp-desc-toggle', id, 700))) return;
+
+    // Reminder chip
+    if (!(await moveAndPause('.tp-chip.soon', id, 1000))) return;
+
+    // Star a task, then tick one off
+    if (!(await moveAndClick('.tp-row[data-id="4"] .tp-star', id, 800))) return;
+    if (!(await moveAndClick('.tp-row[data-id="1"] .tp-check', id, 1000))) return;
+
+    // Completed / daily routine
+    if (!(await moveAndPause('.tp-row[data-id="5"] .tp-chip', id, 1100))) return;
+
+    // Secrets: Show → Touch ID → Copy → Hide → close
     if (!(await moveAndClick('.tp-note-btn', id, 900))) return;
-
-    // 6. Show a secret → confirm Touch ID → Copy
-    if (!(await moveAndClick('.tp-secret-toggle', id, 700))) return;
+    if (!(await moveAndClick('.tp-secret-item[data-id="s1"] .tp-secret-toggle', id, 700))) return;
     if (!(await moveAndClick('.tp-finger', id, 1100))) return;
-    const copy = devicePanel.querySelector('.tp-secret-copy');
-    if (copy) {
-      if (!(await moveAndClick(copy, id, 900))) return;
-    }
-
-    // 7. Close Secrets again
+    const copies = devicePanel.querySelectorAll('.tp-secret-copy');
+    if (copies[0] && !(await moveAndClick(copies[0], id, 700))) return;
+    if (copies[1] && !(await moveAndClick(copies[1], id, 800))) return;
+    if (!(await moveAndClick('.tp-secret-item[data-id="s1"] .tp-secret-toggle', id, 800))) return;
     if (!(await moveAndClick('.tp-note-btn', id, 1200))) return;
 
     if (!tourAlive(id)) return;
     hideCursor();
-    await wait(2200);
+    await wait(1600);
     if (tourAlive(id)) startTour(0);
   }
 
