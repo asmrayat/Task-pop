@@ -39,7 +39,52 @@ export function startSite() {
     locked: '<svg viewBox="0 0 12 12"><rect x="2.2" y="5.2" width="7.6" height="5.4" rx="1.3"/><path d="M4 5.2V3.9a2 2 0 0 1 4 0v1.3"/></svg>',
     unlocked: '<svg viewBox="0 0 12 12"><rect x="2.2" y="5.2" width="7.6" height="5.4" rx="1.3"/><path d="M4 5.2V3.9a2 2 0 0 1 3.9-.6"/></svg>',
     finger: '<svg viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>',
+    chevron: '<svg viewBox="0 0 12 12"><path d="M3 4.6l3 3 3-3"/></svg>',
   };
+
+  // Same idea as the app: find web links in a description so they can be clicked
+  function findLinks(text) {
+    const ENDINGS = 'com|org|net|io|dev|app|co|ai|edu|gov|uk|bd|sg|ca|au|de|fr|info|agency|tv|me|us|eu|ly|gg|so|xyz|site|page|link';
+    const LINK = new RegExp(
+      String.raw`\bhttps?:\/\/[^\s<>"'\`]+`
+      + String.raw`|\bwww\.[a-z0-9-]+(?:\.[a-z0-9-]+)+[^\s<>"'\`]*`
+      + String.raw`|(?<![@\w.\/-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:${ENDINGS})(?![\w@-])(?:[\/?#][^\s<>"'\`]*)?`,
+      'gi',
+    );
+    const out = [];
+    const s = String(text || '');
+    LINK.lastIndex = 0;
+    let m;
+    while ((m = LINK.exec(s))) {
+      let shown = m[0];
+      while (/[.,;:!?]$/.test(shown) && shown.length > 1) shown = shown.slice(0, -1);
+      const href = /^https?:\/\//i.test(shown) ? shown : `https://${shown}`;
+      try {
+        const u = new URL(href);
+        if (!u.hostname.includes('.')) continue;
+      } catch {
+        continue;
+      }
+      out.push({ start: m.index, end: m.index + shown.length, text: shown, href });
+    }
+    return out;
+  }
+
+  function fillDescText(node, text) {
+    const links = findLinks(text);
+    let at = 0;
+    for (const link of links) {
+      if (link.start > at) node.append(document.createTextNode(text.slice(at, link.start)));
+      const a = el('a', 'tp-desc-link', link.text);
+      a.href = link.href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.addEventListener('click', (e) => e.stopPropagation());
+      node.append(a);
+      at = link.end;
+    }
+    if (at < text.length) node.append(document.createTextNode(text.slice(at)));
+  }
 
   const CATS = [
     { id: 'personal', name: 'Personal', color: '#2f7cf6' },
@@ -52,11 +97,14 @@ export function startSite() {
   let nextId = 10;
   let view = 'all';
   let noteOpen = false;
+  const openDescs = new Set([3]); // one description starts open so it's obvious
   let tasks = [
     { id: 1, title: 'Submit the expense report', done: false, important: true, cat: 'work',
       timer: { start: startedAt - 7 * 60 * 1000, end: startedAt + 18 * 60 * 1000 + 20 * 1000 } },
-    { id: 2, title: 'Pay the electricity bill', done: false, important: true, cat: 'personal' },
-    { id: 3, title: 'Send the weekly report', done: false, cat: 'work', remind: 'Today 4:00 PM' },
+    { id: 2, title: 'Pay the electricity bill', done: false, important: true, cat: 'personal',
+      description: 'Account ending 4421 · due Friday' },
+    { id: 3, title: 'Send the weekly report', done: false, cat: 'work', remind: 'Today 4:00 PM',
+      description: 'Due 17 Dec, 3,000 words\nForm: forms.gle/AbC123' },
     { id: 4, title: 'Book a dentist appointment', done: false, cat: 'personal' },
     { id: 5, title: 'Morning workout', done: true, repeat: true, cat: 'personal' },
   ];
@@ -209,7 +257,8 @@ export function startSite() {
     const now = Date.now();
     const timed = task.timer && !task.done;
     const state = timed ? timerState(task, now) : '';
-    const r = el('div', `tp-row${task.done ? ' done' : ''}${task.important ? ' important' : ''}${timed ? ` timed timer-${state}` : ''}`);
+    const open = !!task.description && openDescs.has(task.id);
+    const r = el('div', `tp-row${task.done ? ' done' : ''}${task.important ? ' important' : ''}${timed ? ` timed timer-${state}` : ''}${open ? ' described' : ''}`);
     r.setAttribute('role', 'listitem');
     r.dataset.id = String(task.id);
 
@@ -222,7 +271,7 @@ export function startSite() {
 
     const col = el('div', 'tp-col');
     const title = el('span', 'tp-title');
-    title.textContent = task.title;
+    title.append(document.createTextNode(task.title));
     const cat = view === 'all' && catOf(task);
     if (cat) {
       const label = el('span', 'tp-cat');
@@ -230,6 +279,20 @@ export function startSite() {
       dot.style.setProperty('--c', cat.color);
       label.append(dot, document.createTextNode(cat.name));
       title.append(label);
+    }
+    if (task.description) {
+      const toggle = button(
+        `tp-desc-toggle has-desc${open ? ' open' : ''}`,
+        ICONS.chevron,
+        open ? 'Hide the description' : 'Show the description',
+      );
+      toggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (openDescs.has(task.id)) openDescs.delete(task.id);
+        else openDescs.add(task.id);
+        renderAll();
+      });
+      title.append(toggle);
     }
     col.append(title);
 
@@ -262,6 +325,14 @@ export function startSite() {
     });
 
     r.append(check, col, star);
+
+    if (open) {
+      const card = el('div', 'tp-desc-card');
+      const text = el('div', 'tp-desc-text');
+      fillDescText(text, task.description);
+      card.append(text);
+      r.append(card);
+    }
     return r;
   }
 
@@ -737,6 +808,8 @@ export function startSite() {
     setNoteOpen(false);
     shownUntil.clear();
     secretFormOpen = false;
+    openDescs.clear();
+    openDescs.add(3); // weekly report description starts open
     tasks.forEach((t) => {
       if (t.id === 5) return; // Morning workout stays completed
       t.done = false;
@@ -750,20 +823,25 @@ export function startSite() {
     await wait(500);
     if (!tourAlive(id)) return;
 
-    // 1. Tick an open task
+    // 1. Open / close a description
+    const descToggle = devicePanel.querySelector('.tp-row[data-id="3"] .tp-desc-toggle');
+    if (!(await moveAndClick(descToggle, id, 900))) return;
+    if (!(await moveAndClick(descToggle, id, 800))) return; // open it again
+
+    // 2. Tick an open task
     const check = devicePanel.querySelector('.tp-row:not(.done) .tp-check');
     if (!(await moveAndClick(check, id, 900))) return;
 
-    // 2. Switch to Personal
+    // 3. Switch to Personal
     if (!(await moveAndClick('.tp-tag[data-view="personal"]', id, 1100))) return;
 
-    // 3. Back to All
+    // 4. Back to All
     if (!(await moveAndClick('.tp-tag[data-view="all"]', id, 800))) return;
 
-    // 4. Open Secrets
+    // 5. Open Secrets
     if (!(await moveAndClick('.tp-note-btn', id, 900))) return;
 
-    // 5. Show a secret → confirm Touch ID → Copy
+    // 6. Show a secret → confirm Touch ID → Copy
     if (!(await moveAndClick('.tp-secret-toggle', id, 700))) return;
     if (!(await moveAndClick('.tp-finger', id, 1100))) return;
     const copy = devicePanel.querySelector('.tp-secret-copy');
@@ -771,7 +849,7 @@ export function startSite() {
       if (!(await moveAndClick(copy, id, 900))) return;
     }
 
-    // 6. Close Secrets again
+    // 7. Close Secrets again
     if (!(await moveAndClick('.tp-note-btn', id, 1200))) return;
 
     if (!tourAlive(id)) return;
