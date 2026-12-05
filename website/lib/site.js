@@ -569,8 +569,16 @@ export function startSite() {
   const fit = () => {
     const scale = Math.min(1, stage.clientWidth / (DEVICE_WIDTH * 1.04));
     stage.style.setProperty('--scale', scale.toFixed(4));
-    device.style.setProperty('--scale', scale.toFixed(4));
     stage.style.height = `${Math.round(DEVICE_HEIGHT * scale)}px`;
+    // zoom keeps text and the panel sharp; transform: scale() made them soft
+    const canZoom = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '0.5');
+    if (canZoom) {
+      device.style.zoom = String(scale);
+      device.style.transform = 'translateX(-50%)';
+    } else {
+      device.style.zoom = '';
+      device.style.transform = `translateX(-50%) scale(${scale})`;
+    }
   };
   new ResizeObserver(fit).observe(stage);
   fit();
