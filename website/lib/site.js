@@ -638,13 +638,18 @@ export function startSite() {
 
   /* ---------- Guided mouse tour inside the laptop ---------- */
   const cursor = document.getElementById('demoCursor');
+  const screenEl = document.getElementById('screen');
   let tourId = 0;
   let tourPausedUntil = 0;
-  let cursorX = 420;
-  let cursorY = 260;
+  let cursorX = 520;
+  let cursorY = 220;
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const tourAlive = (id) => id === tourId && !busy && Date.now() >= tourPausedUntil;
+  const deviceZoom = () => {
+    const z = parseFloat(device.style.zoom);
+    return Number.isFinite(z) && z > 0 ? z : 1;
+  };
 
   function placeCursor(x, y, ms = 0) {
     if (!cursor) return;
@@ -653,7 +658,8 @@ export function startSite() {
     cursor.style.transition = ms
       ? `transform ${ms}ms cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.25s`
       : 'opacity 0.25s';
-    cursor.style.transform = `translate(${x - 8}px, ${y - 2}px)`;
+    // Tip of the arrow, in .screen's own (pre-zoom) pixels
+    cursor.style.transform = `translate(${x - 5}px, ${y - 2}px)`;
   }
 
   function showCursor() {
@@ -666,19 +672,22 @@ export function startSite() {
     cursor.classList.remove('visible', 'clicking');
   }
 
-  function pointOnStage(el) {
-    if (!el) return null;
-    const stageBox = stage.getBoundingClientRect();
+  // Both the target and .screen sit under the device's CSS zoom, so the
+  // viewport gap must be divided by zoom to get .screen-local coordinates.
+  function pointInScreen(el) {
+    if (!el || !screenEl) return null;
+    const screenBox = screenEl.getBoundingClientRect();
     const box = el.getBoundingClientRect();
     if (box.width < 2 || box.height < 2) return null;
+    const zoom = deviceZoom();
     return {
-      x: box.left + box.width / 2 - stageBox.left,
-      y: box.top + box.height / 2 - stageBox.top,
+      x: (box.left + box.width / 2 - screenBox.left) / zoom,
+      y: (box.top + box.height / 2 - screenBox.top) / zoom,
     };
   }
 
   async function moveTo(el, id, ms = 720) {
-    const pt = pointOnStage(el);
+    const pt = pointInScreen(el);
     if (!pt || !tourAlive(id)) return false;
     showCursor();
     placeCursor(pt.x, pt.y, ms);
@@ -786,10 +795,12 @@ export function startSite() {
 
   // A real click or pointer on the demo takes over from the guided cursor
   devicePanel.addEventListener('pointerdown', pauseTourForUser, true);
-  stage.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('#demoCursor')) return;
-    if (e.target.closest('#devicePanel') || e.target.closest('.screen')) pauseTourForUser();
-  }, true);
+  if (screenEl) {
+    screenEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('#demoCursor') || e.target.closest('#devicePanel')) return;
+      pauseTourForUser();
+    }, true);
+  }
 
   // Page-load moment: the lid opens, the screen wakes, TaskPop slides in.
   setTimeout(async () => {
