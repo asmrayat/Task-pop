@@ -212,7 +212,7 @@ html[data-os="windows"] .hero-actions .win-download:hover { background: var(--bl
   left: 50%;
   top: 0;
   width: 820px;
-  /* Centering only. Scale is applied with CSS zoom in site.js so text stays sharp. */
+  /* Centering + fit scale (set in site.js). Avoid CSS zoom here — it breaks the 3D lid. */
   transform: translateX(-50%);
   transform-origin: top center;
   perspective: 1800px;

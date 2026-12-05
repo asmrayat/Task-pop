@@ -641,15 +641,10 @@ export function startSite() {
     const scale = Math.min(1, stage.clientWidth / (DEVICE_WIDTH * 1.04));
     stage.style.setProperty('--scale', scale.toFixed(4));
     stage.style.height = `${Math.round(DEVICE_HEIGHT * scale)}px`;
-    // zoom keeps text and the panel sharp; transform: scale() made them soft
-    const canZoom = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '0.5');
-    if (canZoom) {
-      device.style.zoom = String(scale);
-      device.style.transform = 'translateX(-50%)';
-    } else {
-      device.style.zoom = '';
-      device.style.transform = `translateX(-50%) scale(${scale})`;
-    }
+    // Use transform scale — CSS zoom on .device breaks the 3D lid (Safari
+    // flattens rotateX to a thin line). Cursor math already accounts for scale.
+    device.style.zoom = '';
+    device.style.transform = `translateX(-50%) scale(${scale})`;
   };
   new ResizeObserver(fit).observe(stage);
   fit();
