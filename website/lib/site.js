@@ -663,6 +663,7 @@ export function startSite() {
     }
   }
 
+  // Wake the screen (laptop stays open — no rotateX hinge)
   function openLid() {
     return new Promise((resolve) => {
       if (reduceMotion) {
@@ -679,8 +680,8 @@ export function startSite() {
           setTimeout(() => {
             device.classList.remove('animate');
             resolve();
-          }, 400);
-        }, 1250);
+          }, 280);
+        }, 520);
       });
     });
   }
@@ -689,16 +690,18 @@ export function startSite() {
     return new Promise((resolve) => {
       setPanelShown(false);
       if (reduceMotion) {
+        device.classList.add('closed');
         setTimeout(resolve, 200);
         return;
       }
+      device.classList.add('closing');
       setTimeout(() => {
-        device.classList.add('closing', 'closed');
+        device.classList.add('closed');
         setTimeout(() => {
           device.classList.remove('closing');
           resolve();
-        }, 650);
-      }, 250);
+        }, 320);
+      }, 200);
     });
   }
 
