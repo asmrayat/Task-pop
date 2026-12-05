@@ -104,7 +104,7 @@ export function startSite() {
     { id: 2, title: 'Pay the electricity bill', done: false, important: true, cat: 'personal',
       description: 'Account ending 4421 · due Friday' },
     { id: 3, title: 'Send the weekly report', done: false, cat: 'work', remind: 'Today 4:00 PM',
-      description: 'Due 17 Dec, 3,000 words\nForm: forms.gle/AbC123' },
+      description: 'Due 17 Dec, 3,000 words\nForm: https://forms.gle/AbC123' },
     { id: 4, title: 'Book a dentist appointment', done: false, cat: 'personal' },
     { id: 5, title: 'Morning workout', done: true, repeat: true, cat: 'personal' },
   ];
@@ -793,6 +793,27 @@ export function startSite() {
     return tourAlive(id);
   }
 
+  // Type into the add-task field and press Enter (the field only listens for Enter)
+  async function typeAndSubmit(text, id) {
+    const input = devicePanel.querySelector('.tp-input input');
+    if (!(await moveTo(input, id))) return false;
+    await wait(160);
+    if (!(await clickEl(input, id))) return false;
+    input.focus({ preventScroll: true });
+    input.value = '';
+    for (const ch of text) {
+      if (!tourAlive(id)) return false;
+      input.value += ch;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait(42);
+    }
+    await wait(320);
+    if (!tourAlive(id)) return false;
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await wait(900);
+    return tourAlive(id);
+  }
+
   function stopTour() {
     tourId += 1;
     hideCursor();
@@ -812,6 +833,9 @@ export function startSite() {
     shownUntil.clear();
     secretFormOpen = false;
     openDescs.clear();
+    // Drop tasks the tour typed in so the list doesn’t grow each loop
+    tasks = tasks.filter((t) => t.id <= 5);
+    nextId = 10;
     tasks.forEach((t) => {
       if (t.id === 5) {
         t.done = true;
@@ -831,6 +855,10 @@ export function startSite() {
       start: Date.now() - 7 * 60 * 1000,
       end: Date.now() + 18 * 60 * 1000 + 20 * 1000,
     };
+    panels.forEach((panel) => {
+      const input = panel.querySelector('.tp-input input');
+      if (input) input.value = '';
+    });
     renderAll();
     renderSecrets();
   }
@@ -851,10 +879,15 @@ export function startSite() {
     if (!(await moveAndClick('.tp-tag[data-view="personal"]', id, 1100))) return;
     if (!(await moveAndClick('.tp-tag[data-view="all"]', id, 800))) return;
 
+    // Add a task (with a category tag)
+    const addedId = nextId;
+    if (!(await typeAndSubmit('Call the bank #work', id))) return;
+    if (!(await moveAndPause(`.tp-row[data-id="${addedId}"]`, id, 1100))) return;
+
     // Timer on the expense report
     if (!(await moveAndPause('.tp-row[data-id="1"] .tp-countdown', id, 1200))) return;
 
-    // Description with a clickable link
+    // Description with a clickable link (closed after reset → open → point → close)
     if (!(await moveAndClick('.tp-row[data-id="3"] .tp-desc-toggle', id, 900))) return;
     if (!(await moveAndPause('.tp-desc-link', id, 1100))) return;
     if (!(await moveAndClick('.tp-row[data-id="3"] .tp-desc-toggle', id, 700))) return;
