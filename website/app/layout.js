@@ -64,7 +64,7 @@ export default function RootLayout({ children }) {
           })();`}
         </Script>
         <noscript>
-          <style>{`.device.closed .screen-off { opacity: 0; } .tp-panel { display: none !important; } .demo-controls { display: none; }`}</style>
+          <style>{`.device.closed .lid { transform: none; } .device.closed .screen-off { opacity: 0; } .tp-panel { display: none !important; } .demo-controls { display: none; }`}</style>
         </noscript>
         {children}
         <Analytics />

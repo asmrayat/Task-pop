@@ -206,17 +206,29 @@ html[data-os="windows"] .hero-actions .win-download:hover { background: var(--bl
   width: 100%;
   position: relative;
   height: calc(560px * var(--scale, 1));
-  overflow: hidden; /* keep the demo inside the stage; no spill over the hero */
+  overflow: hidden; /* keep a swinging lid from painting over the hero */
 }
-.device {
+/* 2D fit only — never put perspective/zoom on this node */
+.device-scale {
   position: absolute;
   left: 50%;
   top: 0;
   width: 820px;
-  /* Centering + fit scale (set in site.js). No 3D lid — scale + rotateX looked broken. */
   transform: translateX(-50%);
   transform-origin: top center;
+}
+/* 3D scene — never scale or zoom this node */
+.device {
+  perspective: 1800px;
+  transform-style: preserve-3d;
   -webkit-font-smoothing: antialiased;
+}
+
+.lid {
+  transform-origin: 50% 100%;
+  transform: rotateX(0deg);
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
 }
 
 .bezel {
@@ -373,10 +385,13 @@ html[data-os="windows"] .hero-actions .win-download:hover { background: var(--bl
   .demo-cursor { display: none; }
 }
 
-/* Screen wake / sleep (driven by classes in site.js) — no 3D hinge */
+/* Lid hinge + screen wake (driven by classes in site.js) */
+.device.closed .lid { transform: rotateX(-80deg); }
 .device.closed .screen-off { opacity: 1; }
-.device.animate .screen-off { transition: opacity 0.55s ease; }
-.device.closing .screen-off { transition: opacity 0.3s ease; }
+.device.animate .lid { transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.device.animate .screen-off { transition: opacity 0.45s ease 0.75s; }
+.device.closing .lid { transition: transform 0.55s cubic-bezier(0.5, 0, 0.75, 0.6); }
+.device.closing .screen-off { transition: opacity 0.2s ease; }
 
 /* ---------- TaskPop panel (the live demo) ---------- */
 

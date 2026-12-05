@@ -632,8 +632,9 @@ export function startSite() {
   tickClock();
   setInterval(tickClock, 30 * 1000);
 
-  /* ---------- Device scaling ---------- */
+  /* ---------- Device scaling (2D wrapper only — never scale/zoom #device) ---------- */
   const stage = document.getElementById('deviceStage');
+  const deviceScale = document.getElementById('deviceScale');
   const device = document.getElementById('device');
   const DEVICE_WIDTH = 820;
   const DEVICE_HEIGHT = 560;
@@ -641,10 +642,13 @@ export function startSite() {
     const scale = Math.min(1, stage.clientWidth / (DEVICE_WIDTH * 1.04));
     stage.style.setProperty('--scale', scale.toFixed(4));
     stage.style.height = `${Math.round(DEVICE_HEIGHT * scale)}px`;
-    // Use transform scale — CSS zoom on .device breaks the 3D lid (Safari
-    // flattens rotateX to a thin line). Cursor math already accounts for scale.
+    // Scale the wrapper only. Perspective + rotateX stay on #device / .lid.
     device.style.zoom = '';
-    device.style.transform = `translateX(-50%) scale(${scale})`;
+    device.style.transform = '';
+    if (deviceScale) {
+      deviceScale.style.zoom = '';
+      deviceScale.style.transform = `translateX(-50%) scale(${scale})`;
+    }
   };
   new ResizeObserver(fit).observe(stage);
   fit();
@@ -663,7 +667,6 @@ export function startSite() {
     }
   }
 
-  // Wake the screen (laptop stays open — no rotateX hinge)
   function openLid() {
     return new Promise((resolve) => {
       if (reduceMotion) {
@@ -680,8 +683,8 @@ export function startSite() {
           setTimeout(() => {
             device.classList.remove('animate');
             resolve();
-          }, 280);
-        }, 520);
+          }, 400);
+        }, 1250);
       });
     });
   }
@@ -694,14 +697,13 @@ export function startSite() {
         setTimeout(resolve, 200);
         return;
       }
-      device.classList.add('closing');
       setTimeout(() => {
-        device.classList.add('closed');
+        device.classList.add('closing', 'closed');
         setTimeout(() => {
           device.classList.remove('closing');
           resolve();
-        }, 320);
-      }, 200);
+        }, 650);
+      }, 250);
     });
   }
 
