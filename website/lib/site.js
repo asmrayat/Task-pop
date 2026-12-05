@@ -646,11 +646,6 @@ export function startSite() {
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const tourAlive = (id) => id === tourId && !busy && Date.now() >= tourPausedUntil;
-  const deviceZoom = () => {
-    const z = parseFloat(device.style.zoom);
-    return Number.isFinite(z) && z > 0 ? z : 1;
-  };
-
   function placeCursor(x, y, ms = 0) {
     if (!cursor) return;
     cursorX = x;
@@ -658,7 +653,7 @@ export function startSite() {
     cursor.style.transition = ms
       ? `transform ${ms}ms cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.25s`
       : 'opacity 0.25s';
-    // Tip of the arrow, in .screen's own (pre-zoom) pixels
+    // Tip of the arrow, in .screen's layout pixels (same space as offsetLeft)
     cursor.style.transform = `translate(${x - 5}px, ${y - 2}px)`;
   }
 
@@ -672,17 +667,18 @@ export function startSite() {
     cursor.classList.remove('visible', 'clicking');
   }
 
-  // Both the target and .screen sit under the device's CSS zoom, so the
-  // viewport gap must be divided by zoom to get .screen-local coordinates.
+  // Map a control into .screen's layout pixels. Dividing by the screen's
+  // visual-to-layout scale keeps the cursor aligned even when .device uses CSS zoom.
   function pointInScreen(el) {
     if (!el || !screenEl) return null;
-    const screenBox = screenEl.getBoundingClientRect();
-    const box = el.getBoundingClientRect();
-    if (box.width < 2 || box.height < 2) return null;
-    const zoom = deviceZoom();
+    const s = screenEl.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || s.width < 2 || s.height < 2) return null;
+    const scaleX = s.width / screenEl.clientWidth;
+    const scaleY = s.height / screenEl.clientHeight;
     return {
-      x: (box.left + box.width / 2 - screenBox.left) / zoom,
-      y: (box.top + box.height / 2 - screenBox.top) / zoom,
+      x: (r.left + r.width / 2 - s.left) / (scaleX || 1),
+      y: (r.top + r.height / 2 - s.top) / (scaleY || 1),
     };
   }
 
