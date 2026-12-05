@@ -237,7 +237,7 @@ main::-webkit-scrollbar { width: 0; }
 }
 #newTask::placeholder { color: var(--text-2); }
 
-/* v1.11: "Add a description" under the title you're typing, and the box it opens */
+/* v1.12: "Add a description" under the title you're typing, and the box it opens */
 .desc-add {
   align-self: flex-start;
   display: inline-flex;
@@ -289,7 +289,7 @@ main::-webkit-scrollbar { width: 0; }
 }
 .title { cursor: default; }
 
-/* v1.11: a small arrow after a task's title opens its description in a card underneath.
+/* v1.12: a small arrow after a task's title opens its description in a card underneath.
    Always there on a task with a description; on the others it shows when you point at the task. */
 .desc-toggle {
   display: inline-grid;

@@ -86,6 +86,7 @@ Click the lock at the end of the "Add a task" bar (or press ⌘J, Ctrl+J on Wind
 - **Show** asks for Touch ID or your Mac password (Windows Hello on Windows: a PIN, fingerprint or face), then shows the username and the password, each with its own **Copy**. Anything you copy comes off the clipboard after a minute.
 - It hides itself again after a minute, when you click **Hide**, and whenever the panel closes.
 - **⋯** has **Edit…** and **Delete…**.
+- Secrets closes when the panel does, so it's never left open: the lock opens it again.
 
 Secrets are never saved as plain text: the key that encrypts them is kept by macOS in your keychain, or by Windows for your account. If you used the quick note in TaskPop 1.9, 1.10 turns it into secrets for you.
 

@@ -1,4 +1,4 @@
-// v1.11: task descriptions, on the real main process as macOS or Windows (TP_PLATFORM=darwin|win32),
+// v1.11/1.12: task descriptions, on the real main process as macOS or Windows (TP_PLATFORM=darwin|win32),
 // used with real typing, clicks and the task menu. Type a title, then Tab (or click "Add a
 // description") to open a box under it; Return adds the task, Shift+Return starts a new line.
 // In the list a description is hidden: a small arrow after the title shows it in a card, where
@@ -25,7 +25,7 @@ const check = (name, ok, detail = '') => {
 require(`${SRC}/doubletap.js`).createKeySource = () => ({ flags: () => 0, activity: () => 0, hasAccess: () => true, requestAccess: () => true });
 require(`${SRC}/winfocus.js`).createWinFocus = () => () => {};
 require(`${SRC}/updater.js`).config.api = 'http://127.0.0.1:9/none';
-app.getVersion = () => '1.11.0';
+app.getVersion = () => '1.12.0';
 if (!app.hide) app.hide = () => {};
 if (!app.show) app.show = () => {};
 Tray.prototype.setTitle = Tray.prototype.setTitle || function () {};

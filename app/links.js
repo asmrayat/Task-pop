@@ -1,4 +1,4 @@
-// v1.11: finds web links in a task's description, so they can be clicked.
+// v1.12: finds web links in a task's description, so they can be clicked.
 // Used by the panel (a plain <script>) and by the unit tests (require).
 (function (root) {
   // https://… and www.…, or a bare address on a well-known ending (github.com/…, gov.uk, bbc.co.uk)

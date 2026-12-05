@@ -540,17 +540,14 @@ window.taskpop.onSecretAction(({ id, action }) => {
   }
 });
 
-// Shown secrets never outlast the panel, and a half-typed one isn't kept
-window.taskpop.onHidden(() => {
-  hideAllSecrets();
-  closeSecretForm();
-  deleting = null;
-  renderSecrets();
-});
+// Secrets closes with the panel (v1.12): next time the panel opens, it's closed again, its secrets
+// hidden and a half-typed one gone. The lock (or ⌘J / Ctrl+J) opens it when you need it.
+window.taskpop.onHidden(() => setNoteOpen(false));
 
 window.taskpop.getState().then((state) => {
   secretItems = Array.isArray(state.secrets) ? state.secrets : [];
-  setNoteOpen(!!(state.settings && state.settings.noteOpen), { remember: false });
+  // Closed when TaskPop starts, except once after a 1.9 quick note became Secrets, to say so
+  setNoteOpen(!!state.secretsMigrated, { remember: false });
   if (state.secretsMigrated) {
     sayInSecrets('Your quick note is now Secrets: each hidden piece is a secret of its own, and the rest of the note is under “Notes”.', 20000);
   }

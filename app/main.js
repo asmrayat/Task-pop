@@ -2049,7 +2049,7 @@ ipcMain.on('panel:open-settings', (event) => {
   if (fromPanel(event)) openSettings();
 });
 
-// v1.11: a link in a task's description opens in the browser. Only web pages: nothing else is opened.
+// v1.12: a link in a task's description opens in the browser. Only web pages: nothing else is opened.
 ipcMain.handle('link:open', async (event, url) => {
   if (!fromPanel(event) || !isWebLink(url)) return false;
   try {

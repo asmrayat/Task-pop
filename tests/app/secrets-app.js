@@ -78,7 +78,8 @@ const UD = process.env.TP_USERDATA;
 fs.mkdirSync(UD, { recursive: true });
 const d = new Date();
 fs.writeFileSync(path.join(UD, 'meta.json'), JSON.stringify({ firstRunDone: true, tourDone: true, lastVersion: '1.10.0', lastDay: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }));
-fs.writeFileSync(path.join(UD, 'settings.json'), JSON.stringify({ keepOpen: false, noteOpen: MODE === 'migrate' }));
+// (1.10 remembered Secrets being open; from 1.12 it's closed whenever TaskPop starts or the panel opens)
+fs.writeFileSync(path.join(UD, 'settings.json'), JSON.stringify({ keepOpen: false, noteOpen: true }));
 fs.writeFileSync(path.join(UD, 'tasks.json'), JSON.stringify({ version: 1, categories: [], tasks: [
   { id: 'a', title: 'Reply to Sara', createdAt: Date.now() },
   { id: 'b', title: 'Book flights', createdAt: Date.now() },
@@ -179,7 +180,7 @@ async function newSecretFlow() {
   let s = await state();
   const bar = await box('.input-bar');
   const lock = await box('#noteBtn');
-  check('a lock sits at the end of the "Add a task" bar; Secrets starts closed', !s.open && lock && Math.abs(lock.y - bar.y) < 3 && lock.x > bar.x);
+  check('a lock sits at the end of the "Add a task" bar; Secrets starts closed (even if 1.10 left it open)', !s.open && lock && Math.abs(lock.y - bar.y) < 3 && lock.x > bar.x);
   await click(lock.x, lock.y);
   await wait(250);
   s = await state();
@@ -187,8 +188,6 @@ async function newSecretFlow() {
   const barNow = await box('.input-bar');
   check('clicking it opens "Secrets" under the bar', s.open && /open/.test(s.lock) && s.title === 'Secrets' && drawer.top >= barNow.bottom - 1);
   check('…which says what it\'s for when there\'s nothing in it yet, with "Add a secret"', s.empty && /Keep your passwords here/.test(s.text) && confirmWords.test(s.text) && !!(await box('.secrets-first')));
-  await until(() => savedSettings().noteOpen === true);
-  check('…and it stays open next time', savedSettings().noteOpen === true);
 
   // ---------- New ----------
   await js(`selectedId = 'a'; render();`);
@@ -321,6 +320,11 @@ async function newSecretFlow() {
   shortcut();
   await until(() => panel.isVisible() && panel.getOpacity() > 0.9);
   await wait(200);
+  s = await state();
+  check('opening the panel again, Secrets is closed (it closes with the panel)', !s.open && !/open/.test(s.lock) && savedSettings().noteOpen === false, JSON.stringify({ open: s.open, lock: s.lock }));
+  await clickOn('#noteBtn');
+  await until(async () => (await state()).open);
+  check('…and the lock opens it again, everything still hidden', (await state()).open && !(await state()).items[0].shown);
 
   // ---------- ⋯: Edit, Delete ----------
   lastMenu = null;
@@ -386,16 +390,18 @@ async function newSecretFlow() {
   await until(() => js('typeof renderSecrets === "function" && !!document.querySelector(".secret-item")'), 6000);
   await wait(400);
   s = await state();
-  check('opening again: Secrets is open, with "Home Wi-Fi" hidden', s.open && s.items.length === 1 && !s.items[0].shown && s.items[0].name === 'Home Wi-Fi');
+  check('after a restart Secrets is closed, with "Home Wi-Fi" kept (and hidden)', !s.open && s.items.length === 1 && !s.items[0].shown && s.items[0].name === 'Home Wi-Fi');
 
   // ---------- ⌘J / Ctrl+J ----------
   await js('inputEl.focus()');
   key('j', [MOD]);
   await wait(200);
-  check(`${PLATFORM === 'darwin' ? '⌘J' : 'Ctrl+J'} closes Secrets…`, !(await state()).open);
+  check(`${PLATFORM === 'darwin' ? '⌘J' : 'Ctrl+J'} opens Secrets…`, (await state()).open);
   key('j', [MOD]);
   await wait(200);
-  check('…and opens it', (await state()).open);
+  check('…and closes it', !(await state()).open);
+  key('j', [MOD]);
+  await wait(200);
 
   // ---------- Look ----------
   await js(`(async () => {

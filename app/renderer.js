@@ -76,7 +76,7 @@ let tasks = [];
 let keepOpen = false;
 let soundOn = true;
 let editingId = null;
-const openDescs = new Set(); // v1.11: tasks whose description is showing
+const openDescs = new Set(); // v1.12: tasks whose description is showing
 let pickerId = null;
 let pickerKind = 'reminder'; // which picker is open under the task: 'reminder' or 'timer'
 let selectedId = null;
@@ -839,7 +839,7 @@ function fitHeight(field) {
   field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`; // with its border
 }
 
-/** v1.11: the description card under a task: its text, with web links you can click. */
+/** v1.12: the description card under a task: its text, with web links you can click. */
 function descCard(task) {
   const card = document.createElement('div');
   card.className = 'desc-card';
@@ -896,7 +896,7 @@ function toggleDesc(id) {
   render();
 }
 
-/** v1.11: add or change a task's description, in a card under the task, with Cancel and Save. */
+/** v1.12: add or change a task's description, in a card under the task, with Cancel and Save. */
 function startDescEditing(task) {
   const row = task && rowById(task.id);
   if (!row || editingId) return;
@@ -1168,7 +1168,7 @@ function rowElement(task) {
     label.addEventListener('dblclick', (e) => e.stopPropagation());
     title.append(label);
   }
-  // v1.11: a small arrow after the title shows the description (or, with none yet, adds one)
+  // v1.12: a small arrow after the title shows the description (or, with none yet, adds one)
   const open = !!task.description && openDescs.has(task.id);
   const toggle = document.createElement('button');
   toggle.className = 'desc-toggle' + (task.description ? ' has-desc' : '') + (open ? ' open' : '');
@@ -1919,7 +1919,7 @@ function moveSelection(step) {
   render();
 }
 
-// v1.11: once you type a title, "Add a description" shows under it; Tab or a click opens the box
+// v1.12: once you type a title, "Add a description" shows under it; Tab or a click opens the box
 let descBoxWanted = false;
 function syncDescBox() {
   const focused = document.activeElement === descEl;
